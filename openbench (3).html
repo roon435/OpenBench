@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Openbench</title>
+<style>
+:root{--bg:#0d1c16;--panel:#13291f;--panel2:#1b362a;--line:#2b4f3d;--text:#f5f0e4;--muted:#94b3a2;--acc:#f0c15a;--accd:#5a1d24;--red:#c8323c;--err:#ff8f8f;--userbg:#7a2530;--s1:#c8323c;--s2:#f5f0e4;--l1:#ff4d57;--l2:#ffd25a;--l3:#5fe08a;--l4:#5ab8ff;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
+[data-theme="frost"]{--bg:#0d1823;--panel:#122335;--panel2:#1a3047;--line:#2b4963;--text:#eef6fb;--muted:#8fb0c8;--acc:#8fd3ff;--accd:#1d4466;--red:#2f7fd1;--userbg:#1f4a78;--s1:#8fd3ff;--s2:#eef6fb;--l1:#ffffff;--l2:#9fdcff;--l3:#6fb6ff;--l4:#d6eeff}
+[data-theme="ginger"]{--bg:#1d130d;--panel:#2a1b12;--panel2:#39251a;--line:#5a3d2a;--text:#f6ead7;--muted:#bfa488;--acc:#f2a65a;--accd:#5b2e14;--red:#b5542b;--userbg:#6b3a1f;--s1:#b5542b;--s2:#f6ead7;--l1:#ffb347;--l2:#ffd27a;--l3:#ff8c42;--l4:#fff0c2}
+[data-theme="candy"]{--bg:#1c0f1f;--panel:#2a1530;--panel2:#381d40;--line:#5a3466;--text:#fdf0f7;--muted:#c5a0cc;--acc:#ff9ed2;--accd:#5b1f48;--red:#e0408f;--userbg:#8a2a63;--s1:#ff9ed2;--s2:#fdf0f7;--l1:#ff7ab8;--l2:#7be3c8;--l3:#ffe27a;--l4:#b99cff}
+[data-theme="plain"]{--bg:#14171c;--panel:#1b1f26;--panel2:#222730;--line:#2d343f;--text:#e7e4dd;--muted:#8b919c;--acc:#7fd1b0;--accd:#173a2e;--red:#2f9e78;--userbg:#2a3140}
+[data-theme="plain"] #lights,[data-theme="plain"] header::after{display:none}
+[data-theme="plain"] header{padding-bottom:8px;border-bottom:1px solid var(--line)}
+[data-theme="plain"] #log{background-image:none}
+#lights{position:relative;height:28px;overflow:hidden;background:var(--panel);display:flex;justify-content:space-around;padding:0 8px;border-bottom:1px solid var(--line)}
+.b{position:relative;width:10px;height:15px;margin-top:6px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:tw 2.2s infinite ease-in-out;animation-delay:var(--d)}
+.b::before{content:"";position:absolute;top:-5px;left:2px;width:6px;height:6px;background:#1a1a1a;border-radius:1px}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.b{animation:none}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--red);color:#fff;border-color:transparent;font-weight:600}
+button.pri:hover{filter:brightness(1.12)}
+button.on{background:var(--accd);border-color:var(--acc);color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+#app{display:grid;grid-template-rows:auto auto 1fr;height:100%}
+header{display:flex;gap:10px;align-items:center;padding:8px 14px 14px;position:relative;flex-wrap:wrap;background:var(--panel)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(135deg,var(--s1) 0 10px,var(--s2) 10px 20px)}
+header h1{font-size:16px;margin:0 8px 0 0;color:var(--acc);letter-spacing:.2px}
+header .sp{flex:1}
+#cost{font-family:var(--mono);color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(300px,38%) 1fr;min-height:0}
+#chat{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+#log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background-image:radial-gradient(circle,rgba(255,255,255,.10) 1.2px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.06) 1px,transparent 1.6px);background-size:86px 86px,53px 53px;background-position:0 0,27px 31px}
+.m{padding:9px 12px;border-radius:8px;white-space:pre-wrap;word-wrap:break-word;max-width:92%}
+.m.user{background:var(--userbg);align-self:flex-end}
+.m.assistant{background:var(--panel);border:1px solid var(--line)}
+.m.err{color:var(--err);border-color:var(--err)}
+.fileref{display:inline-block;font-family:var(--mono);font-size:12px;background:var(--accd);color:var(--acc);border-radius:4px;padding:1px 7px;margin:2px 0;cursor:pointer}
+.empty{color:var(--muted);margin:auto;text-align:center;max-width:300px}
+#composer{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end}
+#prompt{flex:1;resize:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;max-height:180px}
+#side{display:flex;flex-direction:column;min-height:0;min-width:0}
+#tabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+#files{display:flex;gap:4px;padding:6px 12px;border-bottom:1px solid var(--line);overflow-x:auto;min-height:38px;align-items:center}
+.ft{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.ft.on{background:var(--accd);border-color:var(--acc);color:var(--acc)}
+#body{flex:1;min-height:0;position:relative}
+#editor{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;background:var(--bg);padding:14px;font:13px/1.55 var(--mono);tab-size:2;white-space:pre}
+#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#usage{position:absolute;inset:0;overflow:auto;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card b{display:block;font:600 20px var(--mono);color:var(--acc)}
+.card span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font:12px var(--mono)}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+#tabpane{position:absolute;inset:0;overflow:auto;padding:16px}
+#tabpane>*{max-width:600px}
+#tabpane label{display:block;margin:12px 0 5px;font-weight:600}
+#tabpane input{width:100%}
+.dl{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:6px 12px;text-decoration:none;font-weight:600;cursor:grab}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:16px}
+.out h3{margin:0 0 8px;font-size:14px}
+.prow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hide{display:none!important}
+.note{color:var(--muted);font-size:12px}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:50% 50%}#chat{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Openbench &#10052;</h1>
+  <input id="key" type="password" placeholder="OpenRouter key (sk-or-v1-...)" size="24" autocomplete="off" aria-label="OpenRouter API key">
+  <input id="model" list="models" size="30" aria-label="Model id">
+  <datalist id="models"><option value="~deepseek/deepseek-flash-latest"><option value="qwen/qwen3-coder"><option value="anthropic/claude-sonnet-4.5"><option value="openai/gpt-5"><option value="google/gemini-2.5-pro"><option value="deepseek/deepseek-chat"><option value="x-ai/grok-code-fast-1"></datalist>
+  <select id="theme" aria-label="Theme"><option value="christmas">Theme: Christmas</option><option value="frost">Theme: Frost</option><option value="ginger">Theme: Gingerbread</option><option value="candy">Theme: Candy</option><option value="plain">Theme: Plain</option></select>
+  <select id="effort" aria-label="Reasoning effort" title="Reasoning effort"><option value="none">Effort: off</option><option value="low">Effort: low</option><option value="medium">Effort: medium</option><option value="high">Effort: high</option><option value="xhigh">Effort: max</option></select>
+  <button id="mChat">Chat</button><button id="mCow">Cowork</button>
+  <span class="sp"></span>
+  <span id="cost" title="Total spent in this browser">$0.0000</span>
+  <button id="clear">New session</button>
+</header>
+<div id="lights" aria-hidden="true"></div>
+<main>
+  <section id="chat">
+    <div id="log"></div>
+    <div id="composer">
+      <textarea id="prompt" rows="1" placeholder="Ask anything. In Cowork, describe what to build."></textarea>
+      <button id="send" class="pri">Send</button>
+    </div>
+  </section>
+  <section id="side">
+    <div id="tabs">
+      <button id="vCode">Code</button><button id="vPrev">Preview</button><button id="vUse">Usage</button><button id="vTab">Tab title</button>
+      <span style="flex:1"></span>
+      <button id="addF">New file</button><button id="delF">Delete file</button>
+      <button id="dlF">Download file</button><button id="dlAll">Download all (.zip)</button>
+    </div>
+    <div id="files"></div>
+    <div id="body">
+      <textarea id="editor" spellcheck="false" placeholder="Files the AI writes in Cowork mode show up here. You can edit them."></textarea>
+      <iframe id="frame" class="hide" sandbox="allow-scripts allow-modals allow-forms allow-popups" title="Preview"></iframe>
+      <div id="usage" class="hide"></div>
+      <div id="tabpane" class="hide"></div>
+    </div>
+  </section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const COWORK=`You are Cowork, a coding agent inside a browser workbench. When the user asks you to build or change something, create files using exactly this format, one block per file, with the full file content every time:
+<file path="index.html">
+...full content...
+</file>
+Rules: put everything in as few files as practical (a single index.html with inline CSS/JS is preferred unless asked otherwise). No markdown fences around file blocks. Keep prose outside the blocks to a couple of short sentences. When changing an existing file, resend the whole file. Files must run in a browser with no build step.`;
+let S={mode:LS.get('mode','cowork'),view:'code',msgs:[],files:{},active:null,ctl:null,busy:false,
+  usage:LS.get('usage',{n:0,p:0,c:0,cost:0,log:[]})};
+$('key').value=LS.get('key','');$('model').value=LS.get('model2','~deepseek/deepseek-flash-latest');$('effort').value=LS.get('effort','medium');$('effort').onchange=()=>LS.set('effort',$('effort').value);
+$('key').oninput=()=>LS.set('key',$('key').value.trim());
+$('model').onchange=()=>LS.set('model2',$('model').value.trim());
+const money=n=>'$'+(n||0).toFixed(n>=1?2:4);
+
+function setMode(m){S.mode=m;LS.set('mode',m);$('mChat').classList.toggle('on',m==='chat');$('mCow').classList.toggle('on',m==='cowork');}
+$('mChat').onclick=()=>setMode('chat');$('mCow').onclick=()=>setMode('cowork');setMode(S.mode);
+
+function setView(v){S.view=v;
+  $('editor').classList.toggle('hide',v!=='code');$('frame').classList.toggle('hide',v!=='prev');$('usage').classList.toggle('hide',v!=='use');$('tabpane').classList.toggle('hide',v!=='tab');
+  Object.entries({Code:'code',Prev:'prev',Use:'use',Tab:'tab'}).forEach(([n,k])=>$('v'+n).classList.toggle('on',v===k));
+  if(v==='prev')preview();if(v==='use')renderUsage();if(v==='tab')renderTab();}
+$('vCode').onclick=()=>setView('code');$('vPrev').onclick=()=>setView('prev');$('vUse').onclick=()=>setView('use');$('vTab').onclick=()=>setView('tab');
+
+function renderFiles(){
+  const box=$('files');box.innerHTML='';
+  const names=Object.keys(S.files);
+  if(!names.length){box.innerHTML='<span class="note">No files yet</span>';}
+  names.forEach(n=>{const b=document.createElement('button');b.className='ft'+(n===S.active?' on':'');b.textContent=n;b.onclick=()=>openFile(n);box.appendChild(b);});
+  $('editor').value=S.active?S.files[S.active]||'':'';
+}
+function openFile(n){S.active=n;renderFiles();if(S.view==='prev')preview();else if(S.view==='use'||S.view==='tab')setView('code');}
+$('editor').oninput=()=>{if(S.active)S.files[S.active]=$('editor').value;};
+$('addF').onclick=()=>{const n=prompt('File name (e.g. index.html)');if(!n)return;S.files[n]=S.files[n]||'';openFile(n);setView('code');};
+$('delF').onclick=()=>{if(S.active&&confirm('Delete '+S.active+'?')){delete S.files[S.active];S.active=Object.keys(S.files)[0]||null;renderFiles();}};
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+$('dlF').onclick=()=>{if(S.active)dl(S.active,new Blob([S.files[S.active]],{type:'text/plain'}));};
+$('dlAll').onclick=()=>{const n=Object.keys(S.files);if(!n.length)return;dl('project.zip',zip(S.files));};
+
+/* minimal store-only zip */
+function crcTable(){const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t}
+const CT=crcTable();const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>24&255];
+  for(const [name,txt] of Object.entries(files)){const nb=enc.encode(name),d=enc.encode(txt),c=crc(d);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,d);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+d.length;}
+  const cl=cen.reduce((a,b)=>a+b.length,0),n=Object.keys(files).length;
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cl),...u32(off),0,0]);
+  return new Blob([...parts,...cen,end],{type:'application/zip'});}
+
+function preview(){
+  const names=Object.keys(S.files);
+  let main=(S.active&&/\.html?$/i.test(S.active))?S.active:(names.find(n=>/^index\.html?$/i.test(n))||names.find(n=>/\.html?$/i.test(n)));
+  if(!main){$('frame').srcdoc='<body style="font:14px system-ui;padding:20px;color:#555">Nothing to preview yet. Create an .html file first.</body>';return;}
+  let h=S.files[main];
+  h=h.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>S.files[p]!=null?'<style>'+S.files[p]+'</style>':m);
+  h=h.replace(/<script([^>]*)\ssrc=["']([^"']+)["']([^>]*)><\/script>/gi,(m,a,p,b)=>S.files[p]!=null?'<script'+a+b+'>'+S.files[p].replace(/<\/script/gi,'<\\/script')+'<\/script>':m);
+  $('frame').srcdoc=h;}
+
+function parseFiles(t){const re=/<file path="([^"]+)">\n?([\s\S]*?)(?:<\/file>|$)/g;let m,out=[];
+  while((m=re.exec(t))){out.push([m[1],m[2].replace(/\n$/,'')]);if(m[0].indexOf('</file>')<0)break;}return out;}
+const strip=t=>t.replace(/<file path="([^"]+)">[\s\S]*?(<\/file>|$)/g,(m,p)=>'\n\u0001'+p+'\u0001\n').trim();
+
+function addMsg(role,text,cls){const d=document.createElement('div');d.className='m '+role+(cls?' '+cls:'');setText(d,text);$('log').appendChild(d);$('log').scrollTop=1e9;return d;}
+function setText(d,text){d.textContent='';text.split('\u0001').forEach((seg,i)=>{if(i%2){const s=document.createElement('span');s.className='fileref';s.textContent=seg;s.onclick=()=>{openFile(seg);setView('code')};d.appendChild(s)}else d.appendChild(document.createTextNode(seg))});}
+function emptyState(){$('log').innerHTML='<div class="empty">Switch to Cowork and describe what you want built. Files appear on the right where you can edit, preview and download them.</div>';}
+emptyState();
+
+function record(model,u){if(!u)return;const p=u.prompt_tokens||0,c=u.completion_tokens||0,cost=typeof u.cost==='number'?u.cost:0;
+  const U=S.usage;U.n++;U.p+=p;U.c+=c;U.cost+=cost;U.log.unshift({t:Date.now(),model,p,c,cost});U.log=U.log.slice(0,100);LS.set('usage',U);paintCost();if(S.view==='use')renderUsage();}
+function paintCost(){$('cost').textContent=money(S.usage.cost);}paintCost();
+
+async function send(){
+  if(S.busy){S.ctl&&S.ctl.abort();return;}
+  const text=$('prompt').value.trim();if(!text)return;
+  const key=$('key').value.trim(),model=$('model').value.trim();
+  if(!key){addMsg('assistant','Paste your OpenRouter key in the top bar first.','err');return;}
+  if(!model){addMsg('assistant','Enter a model id in the top bar first.','err');return;}
+  if(!S.msgs.length)$('log').innerHTML='';
+  $('prompt').value='';addMsg('user',text);
+  const apiUser=(S.mode==='cowork'&&Object.keys(S.files).length)?text+'\n\n[Current files]\n'+Object.entries(S.files).map(([n,c])=>'<file path="'+n+'">\n'+c+'\n</file>').join('\n').slice(0,60000):text;
+  S.msgs.push({role:'user',content:text,api:apiUser});
+  const messages=[];if(S.mode==='cowork')messages.push({role:'system',content:COWORK});
+  S.msgs.forEach((m,i)=>messages.push({role:m.role,content:(i===S.msgs.length-1&&m.role==='user')?m.api:m.content}));
+  const bub=addMsg('assistant','…');let full='',usage=null;
+  S.busy=true;$('send').textContent='Stop';S.ctl=new AbortController();
+  try{
+    const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:S.ctl.signal,
+      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json','X-Title':'Openbench'},
+      body:JSON.stringify({model,messages,stream:true,usage:{include:true},reasoning:{effort:$('effort').value}})});
+    if(!r.ok){let e='';try{e=(await r.json()).error.message}catch(_){e=r.statusText}throw new Error('OpenRouter '+r.status+': '+e);}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const ln of lines){if(!ln.startsWith('data: '))continue;const d=ln.slice(6).trim();if(d==='[DONE]')continue;
+        let j;try{j=JSON.parse(d)}catch(_){continue}
+        if(j.error)throw new Error(j.error.message||'Stream error');
+        if(j.usage)usage=j.usage;
+        const dt=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+        if(dt){full+=dt;
+          if(S.mode==='cowork'){const fs=parseFiles(full);let ch=false;fs.forEach(([n,c])=>{if(S.files[n]!==c){S.files[n]=c;ch=true}});
+            if(fs.length){S.active=fs[fs.length-1][0];if(ch&&S.view!=='use'){renderFiles();}}
+            setText(bub,strip(full)||'Writing files…');}
+          else setText(bub,full);
+          $('log').scrollTop=1e9;}}}
+  }catch(e){if(e.name==='AbortError'){setText(bub,(S.mode==='cowork'?strip(full):full)+'\n[stopped]');}else{bub.classList.add('err');setText(bub,String(e.message||e));}}
+  finally{S.busy=false;$('send').textContent='Send';
+    if(full)S.msgs.push({role:'assistant',content:full});else S.msgs.pop();
+    record(model,usage);renderFiles();if(S.view==='prev')preview();}
+}
+$('send').onclick=send;
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+$('prompt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,180)+'px';});
+$('clear').onclick=()=>{if(S.busy)return;S.msgs=[];S.files={};S.active=null;emptyState();renderFiles();if(S.view==='prev')preview();};
+
+function renderUsage(){const U=S.usage;
+  const rows=U.log.map(r=>'<tr><td>'+new Date(r.t).toLocaleString()+'</td><td>'+esc(r.model)+'</td><td>'+r.p+'</td><td>'+r.c+'</td><td>'+money(r.cost)+'</td></tr>').join('');
+  $('usage').innerHTML='<div class="cards"><div class="card"><b>'+money(U.cost)+'</b><span>Total cost</span></div><div class="card"><b>'+U.n+'</b><span>Requests</span></div><div class="card"><b>'+U.p.toLocaleString()+'</b><span>Input tokens</span></div><div class="card"><b>'+U.c.toLocaleString()+'</b><span>Output tokens</span></div></div>'
+   +'<p><button id="acct">Check account balance</button> <button id="rst">Reset tracker</button> <span id="acctOut" class="note"></span></p>'
+   +'<p class="note">Costs come from OpenRouter for each request and are stored in this browser only.</p>'
+   +'<table><thead><tr><th>Time</th><th>Model</th><th>In</th><th>Out</th><th>Cost</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="note">No requests yet</td></tr>')+'</tbody></table>';
+  $('rst').onclick=()=>{if(confirm('Reset usage tracker?')){S.usage={n:0,p:0,c:0,cost:0,log:[]};LS.set('usage',S.usage);paintCost();renderUsage();}};
+  $('acct').onclick=async()=>{const o=$('acctOut');o.textContent='Checking…';
+    try{const r=await fetch('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+$('key').value.trim()}});const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.statusText);
+      const d=j.data;o.textContent='Key usage '+money(d.usage)+(d.limit!=null?' of '+money(d.limit)+' limit, '+money(d.limit_remaining)+' left':', no spend limit set');}
+    catch(e){o.textContent='Failed: '+e.message}};}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TQ=new URLSearchParams(location.search),TBASE=location.href.split('#')[0].split('?')[0];
+const iconHref=e=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">'+e.replace(/[<&>]/g,'')+'</text></svg>');
+function setIcon(e){document.querySelectorAll('link[rel~=icon]').forEach(l=>l.remove());const l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';
+  l.href=e?iconHref(e):'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>');document.head.appendChild(l);}
+const TT={t:TQ.get('title')||'Gmail',i:TQ.has('title')?(TQ.get('icon')||''):'\u2709\uFE0F'};
+if(TQ.has('title')){document.title=TT.t;setIcon(TT.i);}
+let tabBuilt=false;
+function renderTab(){
+  const pane=$('tabpane');
+  if(!tabBuilt){tabBuilt=true;
+    pane.innerHTML='<p class="note">Set what this browser tab says, then drag a link to your bookmarks bar.</p>'
+    +'<label>Presets</label><div class="prow" id="tpre"></div>'
+    +'<label for="tT">Tab title</label><input id="tT" autocomplete="off">'
+    +'<label for="tI">Tab icon (one emoji, optional)</label><input id="tI" maxlength="4" autocomplete="off">'
+    +'<div class="out"><h3>Bookmark that opens Openbench with this tab title</h3><div class="prow"><a id="tBm" class="dl" draggable="true" href="#">Gmail</a><button id="tC1">Copy link</button></div><p class="note">Drag the red button to your bookmarks bar. Clicking the bookmark opens Openbench as a tab with your title and icon. Keep this file where it is, since the bookmark points to it.</p></div>'
+    +'<div class="out"><h3>Bookmark that renames the tab you are already on</h3><div class="prow"><a id="tBk" class="dl" draggable="true" href="#">Rename tab</a><button id="tC2">Copy bookmarklet</button></div><p class="note">Drag this one too. Click it on any open page and that tab title and icon change right away.</p></div>'
+    +'<p class="note" id="tMsg" role="status"></p>';
+    [['Gmail','Gmail','\u2709\uFE0F'],['Drive','Google Drive','\uD83D\uDCC1'],['Docs','Untitled document - Google Docs','\uD83D\uDCC4'],['Classroom','Classroom','\uD83C\uDF93'],['Calendar','Google Calendar','\uD83D\uDCC5']].forEach(([n,t,i])=>{
+      const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('tT').value=t;$('tI').value=i;tabUpdate(true);};$('tpre').appendChild(b);});
+    $('tT').value=TT.t;$('tI').value=TT.i;
+    ['tT','tI'].forEach(id=>$(id).addEventListener('input',()=>tabUpdate(true)));
+    ['tBm','tBk'].forEach(id=>$(id).addEventListener('click',e=>{e.preventDefault();$('tMsg').textContent='Drag this button to your bookmarks bar instead of clicking it.';}));
+    const cp=id=>navigator.clipboard.writeText($(id).dataset.link).then(()=>$('tMsg').textContent='Copied.',()=>$('tMsg').textContent='Copy failed. Drag the button instead.');
+    $('tC1').onclick=()=>cp('tBm');$('tC2').onclick=()=>cp('tBk');
+  }
+  tabUpdate(false);
+}
+function tabUpdate(apply){
+  const t=$('tT').value.trim()||'Untitled',i=$('tI').value.trim();
+  const p=new URLSearchParams({title:t});if(i)p.set('icon',i);
+  const link=TBASE+'?'+p.toString();
+  $('tBm').href=link;$('tBm').dataset.link=link;$('tBm').textContent=t;
+  const code='(function(){document.title='+JSON.stringify(t)+';'+(i?'var l=document.querySelector("link[rel~=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l)}l.type="image/svg+xml";l.href='+JSON.stringify(iconHref(i))+';':'')+'})()';
+  const bk='javascript:'+encodeURIComponent(code);
+  $('tBk').href=bk;$('tBk').dataset.link=bk;$('tBk').textContent='Rename tab to '+t;
+  if(apply){document.title=t;setIcon(i);}
+}
+function buildLights(){const L=$('lights');L.innerHTML='';const n=Math.max(6,Math.floor(L.clientWidth/34));
+  for(let i=0;i<n;i++){const b=document.createElement('span');b.className='b';b.style.setProperty('--c','var(--l'+(i%4+1)+')');b.style.setProperty('--d',((i*0.37)%2.2).toFixed(2)+'s');L.appendChild(b);}}
+function setTheme(t){document.documentElement.dataset.theme=t;$('theme').value=t;LS.set('theme',t);}
+$('theme').onchange=()=>setTheme($('theme').value);
+setTheme(LS.get('theme','christmas'));buildLights();addEventListener('resize',buildLights);
+async function loadModels(){
+  try{const r=await fetch('https://openrouter.ai/api/v1/models');const j=await r.json();const dl=$('models');
+    const D='~deepseek/deepseek-flash-latest';const list=j.data.map(m=>[m.id,m.name]).sort((x,y)=>x[0].localeCompare(y[0]));
+    const frag=document.createDocumentFragment();
+    const mk=(id,n)=>{const o=document.createElement('option');o.value=id;if(n)o.label=n;frag.appendChild(o);};
+    mk(D,'DeepSeek Flash Latest (default)');list.forEach(([id,n])=>{if(id!==D)mk(id,n);});
+    dl.innerHTML='';dl.appendChild(frag);
+    $('model').title='Click to browse all '+list.length+' OpenRouter models, or type to search';
+  }catch(e){}
+}
+$('model').addEventListener('focus',e=>{e.target.dataset.prev=e.target.value;e.target.value='';});
+$('model').addEventListener('blur',e=>{if(!e.target.value.trim())e.target.value=e.target.dataset.prev||'';LS.set('model2',e.target.value.trim());});
+$('model').title='Click to browse all OpenRouter models, or type to search';
+loadModels();
+renderFiles();setView('code');
+</script>
+</body>
+</html>
